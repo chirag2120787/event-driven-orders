@@ -13,6 +13,13 @@ spring:
     locations: classpath:db/migration
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      concurrency: ${KAFKA_LISTENER_CONCURRENCY:3}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -28,6 +35,11 @@ messaging:
   topics:
     partitions: ${KAFKA_TOPIC_PARTITIONS:3}
     replicas: ${KAFKA_TOPIC_REPLICAS:1}
+  consumer:
+    retry:
+      max-retries: ${CONSUMER_MAX_RETRIES:4}
+      initial-interval: ${CONSUMER_RETRY_INITIAL_INTERVAL:1s}
+      max-interval: ${CONSUMER_RETRY_MAX_INTERVAL:10s}
 
 outbox:
   poll-interval: ${OUTBOX_POLL_INTERVAL:500ms}

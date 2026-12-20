@@ -33,6 +33,18 @@ public class OrderService {
         return order;
     }
 
+    /** Saga step: the payment went through. */
+    @Transactional
+    public void markPaid(UUID orderId) {
+        getOrder(orderId).markPaid(clock.instant());
+    }
+
+    /** Saga step, compensating: the payment failed, so the order is cancelled. */
+    @Transactional
+    public void cancel(UUID orderId, String reason) {
+        getOrder(orderId).cancel(reason, clock.instant());
+    }
+
     @Transactional(readOnly = true)
     public Order getOrder(UUID orderId) {
         return orders.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));

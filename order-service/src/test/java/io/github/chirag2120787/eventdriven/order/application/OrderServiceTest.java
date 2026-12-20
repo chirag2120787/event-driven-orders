@@ -1,6 +1,7 @@
 package io.github.chirag2120787.eventdriven.order.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
@@ -17,6 +18,8 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -40,5 +43,34 @@ class OrderServiceTest {
                 event.capture());
         assertThat(event.getValue()).isEqualTo(
                 new OrderCreated(order.getId(), "customer-1", new BigDecimal("49.90"), "EUR", NOW));
+    }
+
+    @Test
+    void markPaidMovesPendingOrderToPaid() {
+        Order order = Order.place("customer-1", new BigDecimal("49.90"), "EUR", NOW);
+        given(orders.findById(order.getId())).willReturn(Optional.of(order));
+
+        service.markPaid(order.getId());
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void cancelRecordsTheReason() {
+        Order order = Order.place("customer-1", new BigDecimal("49.90"), "EUR", NOW);
+        given(orders.findById(order.getId())).willReturn(Optional.of(order));
+
+        service.cancel(order.getId(), "card declined");
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELLED);
+        assertThat(order.getCancellationReason()).isEqualTo("card declined");
+    }
+
+    @Test
+    void sagaStepForUnknownOrderFails() {
+        UUID orderId = UUID.randomUUID();
+        given(orders.findById(orderId)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.markPaid(orderId)).isInstanceOf(OrderNotFoundException.class);
     }
 }

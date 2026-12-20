@@ -7,14 +7,31 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 
-/** Declares the topics this service produces to; KafkaAdmin creates them on startup if missing. */
+/**
+ * Declares the topic this service produces to and the dead-letter topic of the one it consumes;
+ * KafkaAdmin creates them on startup if missing.
+ */
 @Configuration(proxyBeanMethods = false)
 class TopicConfiguration {
 
-    @Bean
-    NewTopic orderEventsTopic(
+    private final int partitions;
+    private final short replicas;
+
+    TopicConfiguration(
             @Value("${messaging.topics.partitions}") int partitions,
             @Value("${messaging.topics.replicas}") short replicas) {
+        this.partitions = partitions;
+        this.replicas = replicas;
+    }
+
+    @Bean
+    NewTopic orderEventsTopic() {
         return TopicBuilder.name(Topics.ORDER_EVENTS).partitions(partitions).replicas(replicas).build();
+    }
+
+    @Bean
+    NewTopic paymentEventsDeadLetterTopic() {
+        return TopicBuilder.name(Topics.deadLetterTopicOf(Topics.PAYMENT_EVENTS))
+                .partitions(partitions).replicas(replicas).build();
     }
 }
