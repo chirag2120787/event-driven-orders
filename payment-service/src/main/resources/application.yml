@@ -69,6 +69,11 @@ management:
       percentiles-histogram:
         http.server.requests: true
         spring.kafka.listener: true
+  observations:
+    enable:
+      # The outbox relay polls every 500 ms; tracing each poll would bury real traces in noise.
+      # Relayed messages still get a span that continues the trace of the originating request.
+      "[tasks.scheduled.execution]": false
   tracing:
     sampling:
       probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
