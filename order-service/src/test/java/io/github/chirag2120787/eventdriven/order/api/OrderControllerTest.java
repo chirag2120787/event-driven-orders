@@ -55,7 +55,10 @@ class OrderControllerTest {
                                 {"customerId": "", "amount": -5, "currency": "euro"}
                                 """))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Bad Request"));
+                .andExpect(jsonPath("$.title").value("Bad Request"))
+                .andExpect(jsonPath("$.errors.customerId").value("must not be blank"))
+                .andExpect(jsonPath("$.errors.amount").exists())
+                .andExpect(jsonPath("$.errors.currency").value("must be an ISO 4217 code like EUR"));
     }
 
     @Test
