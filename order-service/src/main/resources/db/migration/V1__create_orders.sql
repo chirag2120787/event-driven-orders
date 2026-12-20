@@ -3,7 +3,7 @@ CREATE TABLE orders
     id                  UUID PRIMARY KEY,
     customer_id         VARCHAR(255)   NOT NULL,
     amount              NUMERIC(19, 2) NOT NULL CHECK (amount > 0),
-    currency            CHAR(3)        NOT NULL,
+    currency            VARCHAR(3)     NOT NULL,
     status              VARCHAR(16)    NOT NULL,
     cancellation_reason VARCHAR(255),
     created_at          TIMESTAMPTZ    NOT NULL,
