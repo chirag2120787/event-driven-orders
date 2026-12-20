@@ -13,12 +13,12 @@ COPY event-contracts/build.gradle.kts event-contracts/
 COPY messaging/build.gradle.kts messaging/
 COPY order-service/build.gradle.kts order-service/
 COPY payment-service/build.gradle.kts payment-service/
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon :${SERVICE}:dependencies > /dev/null
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked ./gradlew --no-daemon :${SERVICE}:dependencies > /dev/null
 
 COPY event-contracts event-contracts
 COPY messaging messaging
 COPY ${SERVICE} ${SERVICE}
-RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon :${SERVICE}:bootJar \
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked ./gradlew --no-daemon :${SERVICE}:bootJar \
     && java -Djarmode=tools -jar ${SERVICE}/build/libs/${SERVICE}.jar extract --layers --launcher --destination /extracted
 
 FROM eclipse-temurin:21-jre-noble
