@@ -9,6 +9,7 @@ import io.github.chirag2120787.eventdriven.payment.domain.Payment;
 import io.github.chirag2120787.eventdriven.payment.domain.PaymentRepository;
 import io.github.chirag2120787.eventdriven.payment.gateway.ChargeResult;
 import io.github.chirag2120787.eventdriven.payment.gateway.PaymentGateway;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Clock;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,12 +25,15 @@ public class PaymentService {
     private final PaymentGateway gateway;
     private final Outbox outbox;
     private final Clock clock;
+    private final MeterRegistry meterRegistry;
 
-    public PaymentService(PaymentRepository payments, PaymentGateway gateway, Outbox outbox, Clock clock) {
+    public PaymentService(PaymentRepository payments, PaymentGateway gateway, Outbox outbox, Clock clock,
+            MeterRegistry meterRegistry) {
         this.payments = payments;
         this.gateway = gateway;
         this.outbox = outbox;
         this.clock = clock;
+        this.meterRegistry = meterRegistry;
     }
 
     /**
@@ -56,5 +60,6 @@ public class PaymentService {
             outbox.append(Topics.PAYMENT_EVENTS, key, PaymentFailed.TYPE, new PaymentFailed(
                     order.orderId(), payment.getId(), payment.getFailureReason(), payment.getCreatedAt()));
         }
+        meterRegistry.counter("payments.processed", "approved", String.valueOf(result.approved())).increment();
     }
 }

@@ -14,6 +14,7 @@ import io.github.chirag2120787.eventdriven.messaging.outbox.Outbox;
 import io.github.chirag2120787.eventdriven.order.domain.Order;
 import io.github.chirag2120787.eventdriven.order.domain.OrderRepository;
 import io.github.chirag2120787.eventdriven.order.domain.OrderStatus;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -29,7 +30,9 @@ class OrderServiceTest {
 
     private final OrderRepository orders = mock(OrderRepository.class);
     private final Outbox outbox = mock(Outbox.class);
-    private final OrderService service = new OrderService(orders, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+    private final OrderService service =
+            new OrderService(orders, outbox, Clock.fixed(NOW, ZoneOffset.UTC), meterRegistry);
 
     @Test
     void placingAnOrderStoresItAndAppendsOrderCreatedKeyedByOrderId() {
@@ -43,6 +46,7 @@ class OrderServiceTest {
                 event.capture());
         assertThat(event.getValue()).isEqualTo(
                 new OrderCreated(order.getId(), "customer-1", new BigDecimal("49.90"), "EUR", NOW));
+        assertThat(meterRegistry.counter("orders.transitions", "status", "PENDING").count()).isEqualTo(1);
     }
 
     @Test

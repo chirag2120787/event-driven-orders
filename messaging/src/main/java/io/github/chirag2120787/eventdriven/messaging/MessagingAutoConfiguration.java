@@ -10,8 +10,12 @@ import io.github.chirag2120787.eventdriven.messaging.outbox.OutboxCleanup;
 import io.github.chirag2120787.eventdriven.messaging.outbox.OutboxProperties;
 import io.github.chirag2120787.eventdriven.messaging.outbox.OutboxRelay;
 import io.github.chirag2120787.eventdriven.messaging.outbox.OutboxRepository;
+import io.github.chirag2120787.eventdriven.messaging.outbox.OutboxTracing;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
 import java.time.Clock;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -38,9 +42,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 @EnableConfigurationProperties({OutboxProperties.class, ConsumerRetryProperties.class})
 public class MessagingAutoConfiguration {
 
+    /** Falls back to no-op tracing when the service runs without a tracer (e.g. in tests). */
     @Bean
-    Outbox outbox(OutboxRepository repository, ObjectMapper objectMapper, Clock clock) {
-        return new Outbox(repository, objectMapper, clock);
+    OutboxTracing outboxTracing(ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator) {
+        return new OutboxTracing(
+                tracer.getIfAvailable(() -> Tracer.NOOP), propagator.getIfAvailable(() -> Propagator.NOOP));
+    }
+
+    @Bean
+    Outbox outbox(OutboxRepository repository, ObjectMapper objectMapper, OutboxTracing tracing, Clock clock) {
+        return new Outbox(repository, objectMapper, tracing, clock);
     }
 
     @Bean
@@ -49,10 +60,12 @@ public class MessagingAutoConfiguration {
             OutboxRepository repository,
             KafkaTemplate<String, String> kafkaTemplate,
             TransactionTemplate transactionTemplate,
+            OutboxTracing tracing,
             OutboxProperties properties,
             Clock clock,
             MeterRegistry meterRegistry) {
-        return new OutboxRelay(repository, kafkaTemplate, transactionTemplate, properties, clock, meterRegistry);
+        return new OutboxRelay(
+                repository, kafkaTemplate, transactionTemplate, tracing, properties, clock, meterRegistry);
     }
 
     @Bean

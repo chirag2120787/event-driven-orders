@@ -35,6 +35,7 @@ public class OutboxRelay {
     private final OutboxRepository repository;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final TransactionOperations transactions;
+    private final OutboxTracing tracing;
     private final OutboxProperties properties;
     private final Clock clock;
     private final Counter published;
@@ -44,12 +45,14 @@ public class OutboxRelay {
             OutboxRepository repository,
             KafkaTemplate<String, String> kafkaTemplate,
             TransactionOperations transactions,
+            OutboxTracing tracing,
             OutboxProperties properties,
             Clock clock,
             MeterRegistry meterRegistry) {
         this.repository = repository;
         this.kafkaTemplate = kafkaTemplate;
         this.transactions = transactions;
+        this.tracing = tracing;
         this.properties = properties;
         this.clock = clock;
         this.published = Counter.builder("outbox.messages.published")
@@ -98,11 +101,13 @@ public class OutboxRelay {
         record.headers()
                 .add(EventHeaders.MESSAGE_ID, message.getId().toString().getBytes(StandardCharsets.UTF_8))
                 .add(EventHeaders.EVENT_TYPE, message.getEventType().getBytes(StandardCharsets.UTF_8));
-        try {
-            return kafkaTemplate.send(record);
-        } catch (RuntimeException e) {
-            return CompletableFuture.failedFuture(e);
-        }
+        return tracing.continueTrace(message.getTraceParent(), "outbox relay " + message.getEventType(), () -> {
+            try {
+                return kafkaTemplate.send(record);
+            } catch (RuntimeException e) {
+                return CompletableFuture.failedFuture(e);
+            }
+        });
     }
 
     private boolean awaitAck(OutboxMessage message, CompletableFuture<SendResult<String, String>> send) {

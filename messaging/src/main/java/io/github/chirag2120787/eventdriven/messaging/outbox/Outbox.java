@@ -11,11 +11,13 @@ public class Outbox {
 
     private final OutboxRepository repository;
     private final ObjectMapper objectMapper;
+    private final OutboxTracing tracing;
     private final Clock clock;
 
-    public Outbox(OutboxRepository repository, ObjectMapper objectMapper, Clock clock) {
+    public Outbox(OutboxRepository repository, ObjectMapper objectMapper, OutboxTracing tracing, Clock clock) {
         this.repository = repository;
         this.objectMapper = objectMapper;
+        this.tracing = tracing;
         this.clock = clock;
     }
 
@@ -25,7 +27,8 @@ public class Outbox {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(String topic, String key, String eventType, Object event) {
-        repository.save(new OutboxMessage(topic, key, eventType, toJson(event), clock.instant()));
+        repository.save(new OutboxMessage(
+                topic, key, eventType, toJson(event), tracing.currentTraceParent(), clock.instant()));
     }
 
     private String toJson(Object event) {

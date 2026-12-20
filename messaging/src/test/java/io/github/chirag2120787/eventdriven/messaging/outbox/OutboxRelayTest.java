@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 
 import io.github.chirag2120787.eventdriven.contracts.EventHeaders;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.propagation.Propagator;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -41,6 +43,7 @@ class OutboxRelayTest {
                 repository,
                 kafkaTemplate,
                 TransactionOperations.withoutTransaction(),
+                new OutboxTracing(Tracer.NOOP, Propagator.NOOP),
                 new OutboxProperties(10, Duration.ofSeconds(1), Duration.ofDays(7)),
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 meterRegistry);
@@ -95,7 +98,7 @@ class OutboxRelayTest {
     }
 
     private static OutboxMessage message(String key) {
-        return new OutboxMessage("order-events", key, "OrderCreated", "{\"orderId\":\"" + key + "\"}", NOW);
+        return new OutboxMessage("order-events", key, "OrderCreated", "{\"orderId\":\"" + key + "\"}", null, NOW);
     }
 
     @SuppressWarnings("unchecked")

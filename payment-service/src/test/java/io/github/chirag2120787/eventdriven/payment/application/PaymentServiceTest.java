@@ -19,6 +19,7 @@ import io.github.chirag2120787.eventdriven.payment.domain.PaymentRepository;
 import io.github.chirag2120787.eventdriven.payment.domain.PaymentStatus;
 import io.github.chirag2120787.eventdriven.payment.gateway.ChargeResult;
 import io.github.chirag2120787.eventdriven.payment.gateway.PaymentGateway;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -36,7 +37,7 @@ class PaymentServiceTest {
     private final PaymentGateway gateway = mock(PaymentGateway.class);
     private final Outbox outbox = mock(Outbox.class);
     private final PaymentService service =
-            new PaymentService(payments, gateway, outbox, Clock.fixed(NOW, ZoneOffset.UTC));
+            new PaymentService(payments, gateway, outbox, Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry());
 
     private final OrderCreated order =
             new OrderCreated(UUID.randomUUID(), "customer-1", new BigDecimal("49.90"), "EUR", NOW);

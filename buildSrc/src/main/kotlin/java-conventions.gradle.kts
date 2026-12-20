@@ -29,7 +29,7 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial", "-Werror"))
+    options.compilerArgs.addAll(listOf("-parameters", "-Xlint:all,-processing,-serial,-try", "-Werror"))
 }
 
 tasks.withType<Test>().configureEach {

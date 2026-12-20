@@ -33,6 +33,9 @@ public class OutboxMessage {
     @ColumnTransformer(write = "?::jsonb")
     private String payload;
 
+    /** W3C trace context of the transaction that created the message, so the trace survives the relay hop. */
+    private String traceParent;
+
     @Column(nullable = false)
     private Instant createdAt;
 
@@ -42,12 +45,14 @@ public class OutboxMessage {
         // for JPA
     }
 
-    OutboxMessage(String topic, String messageKey, String eventType, String payload, Instant createdAt) {
+    OutboxMessage(String topic, String messageKey, String eventType, String payload, String traceParent,
+            Instant createdAt) {
         this.id = UUID.randomUUID();
         this.topic = topic;
         this.messageKey = messageKey;
         this.eventType = eventType;
         this.payload = payload;
+        this.traceParent = traceParent;
         this.createdAt = createdAt;
     }
 
@@ -73,6 +78,10 @@ public class OutboxMessage {
 
     public String getPayload() {
         return payload;
+    }
+
+    public String getTraceParent() {
+        return traceParent;
     }
 
     public Instant getCreatedAt() {
