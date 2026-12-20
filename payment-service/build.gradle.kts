@@ -17,5 +17,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
 
+    testImplementation(testFixtures(project(":messaging")))
+
     annotationProcessor("org.springframework.boot:spring-boot-configuration-processor")
 }
