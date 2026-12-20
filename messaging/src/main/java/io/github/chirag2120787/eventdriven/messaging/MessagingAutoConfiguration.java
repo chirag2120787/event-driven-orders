@@ -18,7 +18,6 @@ import java.time.Clock;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration;
 import org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -32,6 +31,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Wires the outbox, the idempotent-consumer guard and the dead-letter error handler into any
  * service that has this module on its classpath. Spring Boot applies the {@link CommonErrorHandler}
  * bean to every {@code @KafkaListener} container.
+ *
+ * <p>Expects the service to provide a {@link Clock} bean, so time stays controllable in tests.
  *
  * <p>{@link AutoConfigurationPackage} adds this package to the ones scanned for JPA entities and
  * repositories, which is why it has to run before the JPA auto-configurations.
@@ -55,7 +56,6 @@ public class MessagingAutoConfiguration {
     }
 
     @Bean
-    @ConditionalOnProperty(name = "outbox.relay-enabled", matchIfMissing = true)
     OutboxRelay outboxRelay(
             OutboxRepository repository,
             KafkaTemplate<String, String> kafkaTemplate,
