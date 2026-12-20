@@ -1,5 +1,8 @@
 package io.github.chirag2120787.eventdriven.order.application;
 
+import io.github.chirag2120787.eventdriven.contracts.OrderCreated;
+import io.github.chirag2120787.eventdriven.contracts.Topics;
+import io.github.chirag2120787.eventdriven.messaging.outbox.Outbox;
 import io.github.chirag2120787.eventdriven.order.domain.Order;
 import io.github.chirag2120787.eventdriven.order.domain.OrderRepository;
 import java.time.Clock;
@@ -11,17 +14,23 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrderService {
 
     private final OrderRepository orders;
+    private final Outbox outbox;
     private final Clock clock;
 
-    public OrderService(OrderRepository orders, Clock clock) {
+    public OrderService(OrderRepository orders, Outbox outbox, Clock clock) {
         this.orders = orders;
+        this.outbox = outbox;
         this.clock = clock;
     }
 
+    /** Saves the order and its OrderCreated event atomically; the outbox relay publishes it later. */
     @Transactional
     public Order placeOrder(PlaceOrderCommand command) {
-        Order order = Order.place(command.customerId(), command.amount(), command.currency(), clock.instant());
-        return orders.save(order);
+        Order order = orders.save(
+                Order.place(command.customerId(), command.amount(), command.currency(), clock.instant()));
+        outbox.append(Topics.ORDER_EVENTS, order.getId().toString(), OrderCreated.TYPE, new OrderCreated(
+                order.getId(), order.getCustomerId(), order.getAmount(), order.getCurrency(), order.getCreatedAt()));
+        return order;
     }
 
     @Transactional(readOnly = true)
