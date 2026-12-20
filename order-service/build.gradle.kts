@@ -1,1 +1,7 @@
-plugins { id("spring-service-conventions") }
+plugins {
+    id("spring-service-conventions")
+}
+
+dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+}
